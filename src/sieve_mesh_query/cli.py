@@ -89,8 +89,26 @@ def build_parser() -> argparse.ArgumentParser:
     rcpt_p = sub.add_parser("receipts", help="List or export archived rewrite/block receipts")
     rcpt_p.add_argument("--active-only", action="store_true")
     rcpt_p.add_argument("--status", default=None)
+    rcpt_p.add_argument("--procurement-state", default=None,
+                        help="Filter by procurement state (e.g. SUSPENDED_WITHDRAWN_BASIS)")
+    rcpt_p.add_argument("--procurement-usable", choices=["true", "false"], default=None,
+                        help="Filter by procurement usability mark")
     rcpt_p.add_argument("--limit", type=int, default=50)
     rcpt_p.add_argument("--export-file", default=None)
+
+    adj_p = sub.add_parser("adjudicate", help="Adjudicate the precise withdrawal-impact disable scope")
+    adj_p.add_argument("--target-version", type=int, default=None,
+                       help="Candidate edition version (default: active edition)")
+    adj_p.add_argument("--receipt-id", action="append", default=None,
+                       help="Limit scan to one receipt id (repeatable)")
+
+    rev_p = sub.add_parser("review", help="Submit or replay an idempotent procurement review")
+    rev_p.add_argument("--receipt-id", required=True)
+    rev_p.add_argument("--review-key", default=None, help="Idempotency key; retries with it return the same review")
+    rev_p.add_argument("--decision", choices=["CLEAR", "UPHOLD", "RECHECK"], default="RECHECK")
+    rev_p.add_argument("--reviewer", default="cli-operator")
+    rev_p.add_argument("--note", default="")
+    rev_p.add_argument("--target-version", type=int, default=None)
     return parser
 
 
@@ -146,11 +164,34 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif args.command == "receipts":
             export_path = Path(args.export_file) if args.export_file else None
+            procurement_usable = None
+            if args.procurement_usable is not None:
+                procurement_usable = args.procurement_usable == "true"
             out = runtime.query_receipts(
                 active_only=args.active_only,
                 status=args.status,
                 limit=args.limit,
                 export_path=export_path,
+                procurement_state=args.procurement_state,
+                procurement_usable=procurement_usable,
+            )
+        elif args.command == "adjudicate":
+            out = runtime.adjudicate_procurement(
+                {
+                    "target_version": args.target_version,
+                    "receipt_ids": args.receipt_id,
+                }
+            )
+        elif args.command == "review":
+            out = runtime.review_procurement(
+                {
+                    "receipt_id": args.receipt_id,
+                    "review_key": args.review_key,
+                    "decision": args.decision,
+                    "reviewer": args.reviewer,
+                    "note": args.note,
+                    "target_version": args.target_version,
+                }
             )
         else:
             parser.error(f"Unsupported command {args.command}")

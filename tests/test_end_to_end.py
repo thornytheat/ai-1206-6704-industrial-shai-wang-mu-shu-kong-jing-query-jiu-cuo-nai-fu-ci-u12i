@@ -160,7 +160,7 @@ class TestEndToEnd(unittest.TestCase):
 
         s_routes, d_routes = self._http_call(base, "GET", "/routes")
         self.assertEqual(s_routes, 200)
-        self.assertEqual(len(d_routes["routes"]), 6)
+        self.assertEqual(len(d_routes["routes"]), 8)
 
         s_norm, d_norm = self._http_call(base, "POST", "/api/sieve/normalize", {
             "query_id": "HTTP-01",

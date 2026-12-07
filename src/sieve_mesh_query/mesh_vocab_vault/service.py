@@ -26,6 +26,10 @@ class MeshVocabVaultService:
     def list_editions(self) -> list[VocabEdition]:
         return self._ledger.list_editions()
 
+    def get_edition(self, version: int) -> VocabEdition:
+        """Fetch an immutable historical edition snapshot for same-version replay."""
+        return self._ledger.get_edition(version)
+
     def publish(
         self,
         edition_tag: str,

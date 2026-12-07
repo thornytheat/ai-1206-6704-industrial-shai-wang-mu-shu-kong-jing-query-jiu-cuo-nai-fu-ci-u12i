@@ -58,6 +58,8 @@ class SieveReceiptBoxService:
         calibration: CalibrationOutcome,
         vocab_version: int,
         config_hash: str,
+        evaluation_context: dict[str, Any] | None = None,
+        idempotency_key: str | None = None,
     ) -> SieveBlockReceipt:
         block_codes: list[str] = []
         if calibration.is_ood:
@@ -82,6 +84,9 @@ class SieveReceiptBoxService:
             block_codes=tuple(dict.fromkeys(block_codes)),
             rewrite_tree=rewrite_tree.as_dict(),
             calibration=calibration.as_dict(),
+            policy_decision=policy_decision.as_dict(),
+            evaluation_context=evaluation_context,
+            idempotency_key=idempotency_key,
         )
         with self._lock:
             self._cached_active_receipts = None
@@ -120,3 +125,23 @@ class SieveReceiptBoxService:
         active_hash = self._vault.current_config_hash() if self._vault is not None else "standalone"
         receipts, _ = self.list_receipts(active_only=active_only, limit=limit)
         return self._repo.export_json(target_path=target_path, receipts=receipts, active_config_hash=active_hash)
+
+    def export_rows(
+        self,
+        target_path: Path,
+        receipts: list[SieveBlockReceipt],
+        active_config_hash: str,
+        procurement_by_id: dict[str, dict[str, Any]] | None = None,
+        procurement_summary: dict[str, Any] | None = None,
+    ) -> ReceiptExportReport:
+        """Atomically export an explicit receipt page with procurement verdicts overlaid."""
+        return self._repo.export_json(
+            target_path=target_path,
+            receipts=receipts,
+            active_config_hash=active_config_hash,
+            procurement_by_id=procurement_by_id,
+            procurement_summary=procurement_summary,
+        )
+
+    def receipt_count(self) -> int:
+        return self._repo.count_receipts()

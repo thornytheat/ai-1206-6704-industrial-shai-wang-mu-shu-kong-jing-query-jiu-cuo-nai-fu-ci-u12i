@@ -181,6 +181,14 @@ class VocabEditionLedger:
             rows = conn.execute("SELECT * FROM vocab_editions ORDER BY version ASC").fetchall()
             return [row_to_edition(r) for r in rows]
 
+    def get_edition(self, version: int) -> VocabEdition:
+        """Return the immutable stored snapshot of a specific edition (used by replay/adjudication)."""
+        with self.store.immediate_tx() as conn:
+            row = conn.execute("SELECT * FROM vocab_editions WHERE version = ?", (int(version),)).fetchone()
+            if row is None:
+                raise VocabVaultError("UNKNOWN_EDITION_VERSION", f"edition version {version} does not exist")
+            return row_to_edition(row)
+
     def publish_edition(
         self,
         edition_tag: str,

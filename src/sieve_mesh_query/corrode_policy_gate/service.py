@@ -14,6 +14,7 @@ from sieve_mesh_query.corrode_policy_gate.policy_arbiter import (
     arbitrate_policy,
     compile_policy_rules,
 )
+from sieve_mesh_query.mesh_vocab_vault.contracts import VocabEdition
 from sieve_mesh_query.mesh_vocab_vault.service import MeshVocabVaultService
 
 
@@ -48,6 +49,7 @@ class CorrodePolicyGateService:
         req: AlloyExposureRequest,
         override_rules: list[dict[str, Any]] | None = None,
         override_hash: str = "standalone",
+        pinned_edition: VocabEdition | None = None,
     ) -> PolicyDecision:
         if override_rules is not None:
             compiled = compile_policy_rules(override_rules)
@@ -56,7 +58,9 @@ class CorrodePolicyGateService:
         if self._vault is None:
             return arbitrate_policy((), req, config_hash="empty", cache_hit=False)
 
-        edition = self._vault.current_edition()
+        # Use the caller-pinned edition so corrosion arbitration shares the exact
+        # same dictionary snapshot as alias recall within one receipt evaluation.
+        edition = pinned_edition or self._vault.current_edition()
         with self._lock:
             if self._cached_hash == edition.config_hash and self._cached_rules:
                 compiled = self._cached_rules

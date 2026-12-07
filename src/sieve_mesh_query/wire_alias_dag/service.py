@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import math
 import threading
 from typing import Any
 
 from sieve_mesh_query.aperture_conv.service import ApertureConversionService
+from sieve_mesh_query.mesh_vocab_vault.contracts import VocabEdition
 from sieve_mesh_query.mesh_vocab_vault.service import MeshVocabVaultService
 from sieve_mesh_query.wire_alias_dag.contracts import (
     RewriteBranch,
@@ -17,6 +19,72 @@ from sieve_mesh_query.wire_alias_dag.scc_beam_rewriter import (
     bounded_beam_rewrite,
     build_certified_dag,
 )
+
+
+def resolve_canonical_alloy_in_dag(
+    raw_alloy: str,
+    dag: CertifiedAliasDag,
+    alloy_grades: dict[str, dict[str, Any]],
+    max_depth: int = 4,
+) -> str:
+    """Resolve an alloy alias to a registered grade key via shortest deterministic graph path.
+
+    Prefers the fewest alias hops (direct alias -> canonical grade), then highest edge
+    weight product.  Uses the certified (safety-filtered, cycle-broken) adjacency so the
+    resolution shares exactly the same edition graph as beam alias recall.
+    """
+    grade_keys = {str(k).upper(): str(k) for k in alloy_grades.keys()}
+    start = str(raw_alloy).strip()
+    if not start:
+        return raw_alloy
+    if start.upper() in grade_keys:
+        return grade_keys[start.upper()]
+
+    best_key: tuple[int, float, tuple[str, ...]] | None = None
+    best_terminal: str | None = None
+    # Frontier entries: (node, path, log_weight_sum, seen_nodes).
+    frontier: list[tuple[str, tuple[str, ...], float, frozenset[str]]] = [
+        (start, (start,), 0.0, frozenset({start}))
+    ]
+    for _depth in range(max_depth):
+        next_frontier: list[tuple[str, tuple[str, ...], float, frozenset[str]]] = []
+        for node, path, log_score, seen in frontier:
+            for edge in dag.adjacency.get(node, ()):
+                if edge.edge_type != "alloy":
+                    continue
+                dst = edge.dst
+                if dst in seen:
+                    continue
+                new_path = path + (dst,)
+                new_score = log_score + math.log(max(edge.weight, 1e-6))
+                if dst.upper() in grade_keys:
+                    key = (len(new_path) - 1, -new_score, new_path)
+                    if best_key is None or key < best_key:
+                        best_key = key
+                        best_terminal = dst
+                else:
+                    next_frontier.append((dst, new_path, new_score, seen | {dst}))
+        frontier = next_frontier
+        if not frontier:
+            break
+    if best_terminal is not None:
+        return grade_keys[best_terminal.upper()]
+    return raw_alloy
+
+
+def resolve_canonical_alloy_token(
+    raw_alloy: str,
+    alloy_grades: dict[str, dict[str, Any]],
+    synonym_edges: list[dict[str, Any]],
+    open_area_tolerance_pct: float = 3.5,
+) -> str:
+    """Build the edition's certified DAG and resolve an alloy alias to its canonical grade."""
+    dag = build_certified_dag(
+        raw_edges=synonym_edges,
+        alloy_grades=alloy_grades,
+        open_area_tolerance_pct=open_area_tolerance_pct,
+    )
+    return resolve_canonical_alloy_in_dag(raw_alloy, dag, alloy_grades)
 
 
 class WireAliasDagService:
@@ -56,11 +124,33 @@ class WireAliasDagService:
                 "invalidation_count": self._invalidation_count,
             }
 
+    def resolve_canonical_alloy(
+        self,
+        raw_alloy: str,
+        pinned_edition: VocabEdition | None = None,
+    ) -> str:
+        """Resolve an alloy alias via the same pinned edition graph used by rewrite recall."""
+        if self._vault is None and pinned_edition is None:
+            return raw_alloy
+        edition = pinned_edition or self._vault.current_edition()  # type: ignore[union-attr]
+        dag, _cfg_hash, _cache_hit = self._get_or_build_dag(
+            override_edges=None,
+            override_alloys=None,
+            override_hash=edition.config_hash,
+            pinned_edition=edition,
+        )
+        return resolve_canonical_alloy_in_dag(
+            raw_alloy=raw_alloy,
+            dag=dag,
+            alloy_grades=edition.payload.get("alloy_grades", {}),
+        )
+
     def _get_or_build_dag(
         self,
         override_edges: list[dict[str, Any]] | None,
         override_alloys: dict[str, dict[str, Any]] | None,
         override_hash: str,
+        pinned_edition: VocabEdition | None = None,
     ) -> tuple[CertifiedAliasDag, str, bool]:
         if override_edges is not None or self._vault is None:
             dag = build_certified_dag(
@@ -70,7 +160,9 @@ class WireAliasDagService:
             )
             return dag, override_hash, False
 
-        edition = self._vault.current_edition()
+        # A pinned snapshot makes alias recall atomic with the caller's edition even
+        # if a concurrent publish swaps the active pointer mid-evaluation.
+        edition = pinned_edition or self._vault.current_edition()
         with self._lock:
             if self._cached_hash == edition.config_hash and self._cached_dag is not None:
                 return self._cached_dag, edition.config_hash, True
@@ -91,11 +183,13 @@ class WireAliasDagService:
         override_edges: list[dict[str, Any]] | None = None,
         override_alloys: dict[str, dict[str, Any]] | None = None,
         override_hash: str = "standalone",
+        pinned_edition: VocabEdition | None = None,
     ) -> RewriteTreeResult:
         dag, cfg_hash, cache_hit = self._get_or_build_dag(
             override_edges=override_edges,
             override_alloys=override_alloys,
             override_hash=override_hash,
+            pinned_edition=pinned_edition,
         )
         branches: list[RewriteBranch] = []
         for term in source_terms:

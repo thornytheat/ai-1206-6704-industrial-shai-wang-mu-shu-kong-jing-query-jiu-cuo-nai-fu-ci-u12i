@@ -14,6 +14,7 @@
                             sieve_receipt_box
 ```
 
+- `procurement_review` 位于 `sieve_receipt_box` 下游：读取凭证冻结证据与 `mesh_vocab_vault` 中不可变的历史版本快照，复用 `corrode_policy_gate` 的编译/仲裁与 `wire_alias_dag` 的认证图别名解析做双版重放；它只写 `receipt_procurement_state` 与 `procurement_reviews`，不反向修改凭证或词典。
 - 顶层编排入口（`cli.py`、`server.py`）串联各子系统公开门面，兄弟子包之间只经 `__init__.py`、`contracts.py` 与 `service.py` 交互。
 - `core/mesh_wal_store.py` 提供 `MeshWalStore`、`ConfigInvalidationHub`、`atomic_write_json` 与 `canonical_config_hash`。
 
@@ -58,6 +59,19 @@
 - SQLite WAL 模式（`PRAGMA journal_mode=WAL`）配合 `BEGIN IMMEDIATE` 事务，发版与回滚需携带当前 `expected_version`，冲突时返回 `STALE_VERSION_CONFLICT`（HTTP 409）。
 - 规范字典配置载荷计算 SHA-256 `config_hash` 后通过 `ConfigInvalidationHub` 广播失效下游缓存。
 - 凭证归档记录 `vocab_version`、`config_hash`、`status`（`NORMALIZED | BLOCKED`）与阻断代码清单，支持经临时文件 + `os.replace` 原子导出 JSON。
+- `sieve_receipts` 表在原字段上增量迁移 `policy_json`（归档时完整 `PolicyDecision`）、`context_json`（合金/介质/时间窗/温氯 pH/源词等暴露证据，含 `alloy` 原始别名与 `canonical_alloy` 同版图解析结果）与 `idempotency_key`（唯一索引；同键归档返回原凭证且 `deduped=true`，不新增行）。
+
+### 2.7 `procurement_review`（采购可用性裁定与撤回影响治理）
+- 采购状态机 `procurement_state`：
+  - `PURCHASE_READY`（`usable_for_procurement=true`）：归档正常且耐腐依据在裁定版仍成立；
+  - `BLOCKED_NOT_PURCHASABLE`（false）：出生版即硬阻断（OOD / 策略 BLOCK / 指定替换阻断）；
+  - `SUSPENDED_WITHDRAWN_BASIS`（false）：在凭证出生版放行、在撤回版重放被阻断，即该凭证用到的耐腐用法被撤回，属系统裁定的精确停用范围；
+  - `REVIEW_REQUIRED`（false）：冻结证据缺失（`EVIDENCE_INCOMPLETE`）或出生裁决含 `WINDOW_OVERLAP_CONFLICT`；
+  - `REVIEW_CLEARED`（true）/ `REVIEW_UPHELD`（false）：幂等复核的人工终态。
+- `ProcurementVerdict` 同时携带 `origin_vocab_version/origin_config_hash`（凭证出生快照）、`adjudicated_vocab_version/adjudicated_config_hash`（撤回/裁定版）、双版重放决策 `origin_policy`/`adjudicated_policy` 与 `withdrawal_changes`（规则级 diff：`BLOCKED_ALLOY_ADDED`、`BLOCKED_ALLOY_REMOVED`、`RULE_ADDED`、`RULE_WITHDRAWN`、`CHLORIDE_LIMIT_CHANGED`、`PH_BOUNDARY_CHANGED`、`TEMP_LIMIT_CHANGED`、`ACTION_TIGHTENED`）。
+- 影响扫描 `run_impact_scan(candidate_version?)` 逐凭证：取 `receipt.vocab_version` 的不可变台账快照 → 用冻结上下文在出生版重放（别名经该版认证 DAG 最短路径解析到规范牌号）→ 在候选撤回版重放 → 分类落库 `receipt_procurement_state`。报告 `WithdrawalImpactReport` 给出 `affected_count`、`affected_receipt_ids` 与各状态计数；同一撤回版上已人工终态的凭证受保护不被扫描覆盖。
+- 粘性不变式：`receipt_procurement_state` 是采购标注的权威来源；`vocab/rollback` 只切换 `vocab_pointer` 并广播缓存失效，**不写、不清**采购状态，故撤回停用的凭证在回滚后查询仍为 `SUSPENDED_WITHDRAWN_BASIS`。
+- 复核 `review_receipt(receipt_id, idempotency_key?, decision=CLEAR|UPHOLD|RECHECK, ...)`：键显式提供或由 `(receipt_id, decision, reviewer, note, target_version)` 内容派生；`procurement_reviews.idempotency_key UNIQUE`，同键重试返回同一 `review_id` 与 `replayed=true`。`RECHECK` 默认把重放目标钉在该凭证持久化的 `impact_vocab_version`（撤回版），避免回滚后自动放行。复核只写 `procurement_reviews` 与状态表，**不调用凭证归档、不新增 `sieve_receipts` 行**。
 
 ## 3. 错误码与退化诊断码清单
 | 错误/诊断码 | 来源模块 | 触发条件 |
@@ -70,4 +84,8 @@
 | `WINDOW_OVERLAP_CONFLICT` | `corrode_policy_gate` | 同介质同类别规则时间窗发生交叉重叠 |
 | `OOD_REJECTED` | `sieve_prob_cal` | 自由能过高或筛网领域词覆盖不足 |
 | `STALE_VERSION_CONFLICT` | `mesh_vocab_vault` | `expected_version` 与当前激活版本号不一致 |
+| `UNKNOWN_EDITION_VERSION` | `mesh_vocab_vault` | 按版本号取不可变词典快照时版本不存在 |
+| `RECEIPT_NOT_FOUND` | `procurement_review` | 复核/裁定指定的凭证 ID 不存在 |
+| `INVALID_REVIEW_DECISION` / `INVALID_REVIEWER` / `MISSING_RECEIPT_ID` | `procurement_review` | 复核决策不在 `CLEAR/UPHOLD/RECHECK`、复核人为空或缺少凭证 ID |
+| `INVALID_IDEMPOTENCY_KEY` | `sieve_receipt_box` | 归档幂等键为空或非字符串 |
 | `READONLY_EXPORT_PARENT` / `MEMORY_ONLY` | `core` / `sieve_receipt_box` | 存储路径不可写时自动切换内存模式并返回诊断 |

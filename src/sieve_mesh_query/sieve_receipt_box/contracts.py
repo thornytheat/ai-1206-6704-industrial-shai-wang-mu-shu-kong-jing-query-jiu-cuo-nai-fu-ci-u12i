@@ -28,6 +28,10 @@ class SieveBlockReceipt:
     rewrite_tree: dict[str, Any]
     calibration: dict[str, Any]
     created_at_utc: str
+    policy_decision: dict[str, Any] | None = None
+    evaluation_context: dict[str, Any] | None = None
+    idempotency_key: str | None = None
+    deduped: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -41,6 +45,10 @@ class SieveBlockReceipt:
             "rewrite_tree": self.rewrite_tree,
             "calibration": self.calibration,
             "created_at_utc": self.created_at_utc,
+            "policy_decision": self.policy_decision,
+            "evaluation_context": self.evaluation_context,
+            "idempotency_key": self.idempotency_key,
+            "deduped": self.deduped,
         }
 
 

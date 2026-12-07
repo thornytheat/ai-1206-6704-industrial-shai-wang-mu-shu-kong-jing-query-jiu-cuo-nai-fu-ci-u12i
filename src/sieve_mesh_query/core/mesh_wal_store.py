@@ -242,9 +242,27 @@ class MeshWalStore:
                         block_codes_json TEXT NOT NULL,
                         rewrite_tree_json TEXT NOT NULL,
                         calibration_json TEXT NOT NULL,
+                        policy_json TEXT,
+                        context_json TEXT,
+                        idempotency_key TEXT,
                         created_at_utc TEXT NOT NULL
                     );
                     """
+                )
+                # Online additive migration for databases created by earlier snapshots.
+                receipt_columns = {
+                    str(row["name"]): row for row in conn.execute("PRAGMA table_info(sieve_receipts)").fetchall()
+                }
+                for column, declaration in (
+                    ("policy_json", "TEXT"),
+                    ("context_json", "TEXT"),
+                    ("idempotency_key", "TEXT"),
+                ):
+                    if column not in receipt_columns:
+                        conn.execute(f"ALTER TABLE sieve_receipts ADD COLUMN {column} {declaration}")
+                conn.execute(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_sieve_receipts_idempotency_key "
+                    "ON sieve_receipts(idempotency_key)"
                 )
                 conn.execute("COMMIT;")
             except Exception:
