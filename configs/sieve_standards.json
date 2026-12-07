@@ -1,0 +1,34 @@
+{
+  "schema_version": "sieve-std-2026.1",
+  "mesh_table": [
+    {"tyler_mesh": 20, "astm_mesh": 20, "iso_micron": 850.0, "default_wire_um": 400.0},
+    {"tyler_mesh": 40, "astm_mesh": 40, "iso_micron": 425.0, "default_wire_um": 250.0},
+    {"tyler_mesh": 60, "astm_mesh": 60, "iso_micron": 250.0, "default_wire_um": 160.0},
+    {"tyler_mesh": 80, "astm_mesh": 80, "iso_micron": 180.0, "default_wire_um": 125.0},
+    {"tyler_mesh": 100, "astm_mesh": 100, "iso_micron": 150.0, "default_wire_um": 100.0},
+    {"tyler_mesh": 120, "astm_mesh": 120, "iso_micron": 125.0, "default_wire_um": 90.0},
+    {"tyler_mesh": 150, "astm_mesh": 140, "iso_micron": 106.0, "default_wire_um": 71.0},
+    {"tyler_mesh": 200, "astm_mesh": 200, "iso_micron": 75.0, "default_wire_um": 53.0},
+    {"tyler_mesh": 250, "astm_mesh": 230, "iso_micron": 63.0, "default_wire_um": 45.0},
+    {"tyler_mesh": 270, "astm_mesh": 270, "iso_micron": 53.0, "default_wire_um": 36.0},
+    {"tyler_mesh": 325, "astm_mesh": 325, "iso_micron": 45.0, "default_wire_um": 32.0},
+    {"tyler_mesh": 400, "astm_mesh": 400, "iso_micron": 38.0, "default_wire_um": 25.0},
+    {"tyler_mesh": 500, "astm_mesh": 500, "iso_micron": 25.0, "default_wire_um": 20.0}
+  ],
+  "weave_factors": {
+    "plain_weave": {"cn_aliases": ["平纹", "平织", "方孔平纹"], "open_factor": "1.0000", "rank": 1},
+    "twill_weave": {"cn_aliases": ["斜纹", "斜织", "斜纹编织"], "open_factor": "0.9650", "rank": 2},
+    "dutch_plain": {"cn_aliases": ["密纹", "席型网", "平纹席型"], "open_factor": "0.4200", "rank": 3},
+    "dutch_twill": {"cn_aliases": ["斜纹密纹", "高目席型"], "open_factor": "0.3600", "rank": 4},
+    "sintered_5layer": {"cn_aliases": ["五层烧结网", "烧结网"], "open_factor": "0.5200", "rank": 5}
+  },
+  "calibration": {
+    "temperature": 1.35,
+    "ood_energy_threshold": -2.45,
+    "min_domain_token_ratio": 0.25,
+    "open_area_tolerance_pct": 3.5,
+    "beam_width": 4,
+    "beam_max_depth": 4,
+    "length_norm_alpha": 0.65
+  }
+}

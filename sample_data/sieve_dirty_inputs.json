@@ -1,0 +1,58 @@
+{
+  "batch_id": "batch-degraded-20261206",
+  "eval_timestamp_utc": "2026-09-15T08:30:00Z",
+  "degraded_cases": [
+    {
+      "query_id": "Q-DEG-UNICODE-01",
+      "raw_query": "　２００目\u200b ＳＵＳ₃₁₆L　斜纹编织🧪７５μｍ",
+      "medium": "chloride_brine",
+      "temp_c": 90.0,
+      "chloride_ppm": 650.0,
+      "ph": 6.5,
+      "candidate_logits": [4.1, 2.6, 0.9, -1.2],
+      "description": "Fullwidth digits/letters, Unicode subscript 316, zero-width space, emoji with multi-byte UTF-8 offsets"
+    },
+    {
+      "query_id": "Q-DEG-DOWNGRADE-02",
+      "raw_query": "200目 SUS316L 氯离子盐雾筛分",
+      "medium": "chloride_brine",
+      "temp_c": 85.0,
+      "chloride_ppm": 850.0,
+      "ph": 6.0,
+      "candidate_logits": [3.7, 2.8, 1.1, -0.6],
+      "requested_substitute": "SUS304",
+      "description": "Corrosion alloy downgrade attempt (SUS316L -> SUS304 under high chloride)"
+    },
+    {
+      "query_id": "Q-DEG-OPENAREA-03",
+      "raw_query": "200目 平纹编织",
+      "medium": "inert_powder",
+      "temp_c": 40.0,
+      "chloride_ppm": 10.0,
+      "ph": 7.0,
+      "candidate_logits": [3.5, 2.4, 0.7, -0.8],
+      "requested_substitute": "dutch_twill",
+      "description": "Open-area ratio mismatch between plain_weave (~34.2%) and dutch_twill (~12.3%)"
+    },
+    {
+      "query_id": "Q-DEG-OOD-04",
+      "raw_query": "办公室A4打印纸80g红色文件夹",
+      "medium": "inert_powder",
+      "temp_c": 25.0,
+      "chloride_ppm": 0.0,
+      "ph": 7.0,
+      "candidate_logits": [0.18, 0.14, 0.11, 0.09],
+      "description": "Non-sieve out-of-domain query with flat logits triggering free-energy OOD rejection"
+    },
+    {
+      "query_id": "Q-DEG-EXTREME-LOGITS-05",
+      "raw_query": "400目 SUS316L 38μm",
+      "medium": "inert_powder",
+      "temp_c": 50.0,
+      "chloride_ppm": 20.0,
+      "ph": 7.0,
+      "candidate_logits": [500.0, 498.5, -500.0, -499.0],
+      "description": "Extreme ±500 logits requiring shifted LogSumExp stability"
+    }
+  ]
+}

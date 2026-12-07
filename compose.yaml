@@ -1,0 +1,20 @@
+services:
+  sieve-mesh-query:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "19204:8000"
+    environment:
+      SMQ_HOST: "0.0.0.0"
+      SMQ_PORT: "8000"
+      SMQ_DB_PATH: "/app/data/sieve_mesh_vocab.sqlite3"
+      SMQ_STANDARDS_PATH: "/app/configs/sieve_standards.json"
+      SMQ_POLICIES_PATH: "/app/configs/corrosion_policies.json"
+      SMQ_EXPORT_DIR: "/app/data/exports"
+    volumes:
+      - smq_dict_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  smq_dict_data:

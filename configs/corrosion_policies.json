@@ -1,0 +1,75 @@
+{
+  "edition_tag": "vocab-2026.12.01-r1",
+  "alloy_grades": {
+    "Q235": {"rank": 10, "max_temp_c": 120.0, "chloride_ppm_limit": 20.0, "acid_resistant": false, "canonical": "Q235-CARBON"},
+    "SUS304": {"rank": 20, "max_temp_c": 420.0, "chloride_ppm_limit": 150.0, "acid_resistant": false, "canonical": "SUS304"},
+    "SUS316": {"rank": 30, "max_temp_c": 520.0, "chloride_ppm_limit": 450.0, "acid_resistant": true, "canonical": "SUS316"},
+    "SUS316L": {"rank": 40, "max_temp_c": 580.0, "chloride_ppm_limit": 1000.0, "acid_resistant": true, "canonical": "SUS316L"},
+    "DUPLEX2205": {"rank": 50, "max_temp_c": 300.0, "chloride_ppm_limit": 3500.0, "acid_resistant": true, "canonical": "2205-DUPLEX"},
+    "HASTELLOY_C276": {"rank": 60, "max_temp_c": 650.0, "chloride_ppm_limit": 20000.0, "acid_resistant": true, "canonical": "HC-276"},
+    "TITANIUM_GR2": {"rank": 65, "max_temp_c": 380.0, "chloride_ppm_limit": 30000.0, "acid_resistant": true, "canonical": "TA2-TI"}
+  },
+  "synonym_edges": [
+    {"src": "316L", "dst": "SUS316L", "weight": 0.98, "edge_type": "alloy", "src_open_pct": 34.2, "dst_open_pct": 34.2},
+    {"src": "SUS316L", "dst": "022Cr17Ni12Mo2", "weight": 0.94, "edge_type": "alloy", "src_open_pct": 34.2, "dst_open_pct": 34.2},
+    {"src": "022Cr17Ni12Mo2", "dst": "SUS316L", "weight": 0.81, "edge_type": "alloy", "src_open_pct": 34.2, "dst_open_pct": 34.2},
+    {"src": "SUS316L", "dst": "SUS304", "weight": 0.52, "edge_type": "alloy", "src_open_pct": 34.2, "dst_open_pct": 34.2},
+    {"src": "SUS316L", "dst": "DUPLEX2205", "weight": 0.89, "edge_type": "alloy", "src_open_pct": 34.2, "dst_open_pct": 33.8},
+    {"src": "304", "dst": "SUS304", "weight": 0.97, "edge_type": "alloy", "src_open_pct": 34.2, "dst_open_pct": 34.2},
+    {"src": "SUS304", "dst": "06Cr19Ni10", "weight": 0.91, "edge_type": "alloy", "src_open_pct": 34.2, "dst_open_pct": 34.2},
+    {"src": "HC276", "dst": "HASTELLOY_C276", "weight": 0.96, "edge_type": "alloy", "src_open_pct": 34.2, "dst_open_pct": 34.2},
+    {"src": "斜纹编织", "dst": "twill_weave", "weight": 0.95, "edge_type": "weave", "src_open_pct": 33.0, "dst_open_pct": 33.0},
+    {"src": "twill_weave", "dst": "dutch_twill", "weight": 0.61, "edge_type": "weave", "src_open_pct": 33.0, "dst_open_pct": 12.3},
+    {"src": "平纹编织", "dst": "plain_weave", "weight": 0.96, "edge_type": "weave", "src_open_pct": 34.2, "dst_open_pct": 34.2},
+    {"src": "plain_weave", "dst": "twill_weave", "weight": 0.88, "edge_type": "weave", "src_open_pct": 34.2, "dst_open_pct": 33.0}
+  ],
+  "corrosion_rules": [
+    {
+      "rule_id": "POL-ACID-01",
+      "category": "acid_ban",
+      "priority": 400,
+      "medium": "hydrochloric_acid",
+      "blocked_alloys": ["Q235", "SUS304", "SUS316"],
+      "max_ph": 2.5,
+      "window_start_utc": "2026-01-01T00:00:00Z",
+      "window_end_utc": "2027-01-01T00:00:00Z",
+      "action": "BLOCK",
+      "reason": "Strong acid pickling medium prohibits carbon steel and non-molybdenum/low-alloy grades"
+    },
+    {
+      "rule_id": "POL-CL-02",
+      "category": "chloride_limit",
+      "priority": 300,
+      "medium": "chloride_brine",
+      "blocked_alloys": ["Q235", "SUS304"],
+      "chloride_ppm_max": 200.0,
+      "window_start_utc": "2026-06-01T00:00:00+08:00",
+      "window_end_utc": "2026-12-31T23:59:59Z",
+      "action": "BLOCK",
+      "reason": "Chloride stress-corrosion pitting limit exceeded for SUS304/Q235"
+    },
+    {
+      "rule_id": "POL-TEMP-03",
+      "category": "temp_window",
+      "priority": 200,
+      "medium": "hot_lithium_carbonate",
+      "blocked_alloys": ["Q235", "TITANIUM_GR2"],
+      "max_temp_c": 380.0,
+      "window_start_utc": "2026-03-01T00:00:00Z",
+      "window_end_utc": "2026-12-31T00:00:00Z",
+      "action": "RESTRICT",
+      "reason": "High-temperature powder calcination screening temperature window"
+    },
+    {
+      "rule_id": "POL-DEF-00",
+      "category": "default",
+      "priority": 100,
+      "medium": "*",
+      "blocked_alloys": [],
+      "window_start_utc": "2025-01-01T00:00:00Z",
+      "window_end_utc": "2030-01-01T00:00:00Z",
+      "action": "ALLOW",
+      "reason": "Baseline industrial dry powder screening allowance"
+    }
+  ]
+}

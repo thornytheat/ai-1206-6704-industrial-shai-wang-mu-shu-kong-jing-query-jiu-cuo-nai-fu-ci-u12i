@@ -1,0 +1,33 @@
+{
+  "batch_id": "batch-powder-20261206",
+  "eval_timestamp_utc": "2026-09-15T08:30:00Z",
+  "queries": [
+    {
+      "query_id": "Q-NORM-01",
+      "raw_query": "200目 SUS316L 平纹编织 碳酸锂筛分",
+      "medium": "hot_lithium_carbonate",
+      "temp_c": 180.0,
+      "chloride_ppm": 85.0,
+      "ph": 8.2,
+      "candidate_logits": [4.2, 2.9, 1.4, -0.5]
+    },
+    {
+      "query_id": "Q-NORM-02",
+      "raw_query": "75μm 316L 斜纹编织 75微米",
+      "medium": "inert_powder",
+      "temp_c": 65.0,
+      "chloride_ppm": 25.0,
+      "ph": 7.0,
+      "candidate_logits": [3.9, 3.1, 1.2, -1.0]
+    },
+    {
+      "query_id": "Q-NORM-03",
+      "raw_query": "325目 HC276 盐酸酸洗浆料",
+      "medium": "hydrochloric_acid",
+      "temp_c": 55.0,
+      "chloride_ppm": 4500.0,
+      "ph": 1.2,
+      "candidate_logits": [4.5, 2.1, 0.8, -0.9]
+    }
+  ]
+}
